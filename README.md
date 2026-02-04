@@ -16,10 +16,50 @@
 
 ---
 
+## 🚀 실행 방법
+
+### 방법 1: 브라우저에서 직접 열기
+```bash
+# 파일 탐색기에서 index.html을 더블클릭하거나
+open index.html  # macOS
+start index.html # Windows
+```
+
+### 방법 2: Python 로컬 서버
+```bash
+# Python 3
+python -m http.server 8000
+
+# Python 2
+python -m SimpleHTTPServer 8000
+
+# 브라우저에서 http://localhost:8000 접속
+```
+
+### 방법 3: Node.js 로컬 서버
+```bash
+# npx 사용 (설치 불필요)
+npx serve
+
+# 또는 http-server 설치 후 사용
+npm install -g http-server
+http-server
+
+# 브라우저에서 http://localhost:8080 접속
+```
+
+### 방법 4: VS Code Live Server
+1. VS Code에서 "Live Server" 확장 프로그램 설치
+2. `index.html` 우클릭 → "Open with Live Server"
+
+> **Note**: 배경 음악(`resource/audio/bg.mp3`)이 자동 재생되려면 로컬 서버를 통해 실행하는 것을 권장합니다.
+
+---
+
 ## ⚙️ 사용법
 
 1. 페이지를 열고 **Enter** 키를 누르세요.
-2. 화면의 배경색이 바뀌면 **즉시 Escape** 키를 누르세요.
+2. 화면에 공포 이미지가 나타나면 **즉시 Escape** 키를 누르세요.
 3. 반응 시간이 기록되고, 여러 번 시도하면 평균 반응 속도도 확인할 수 있습니다.
 4. 다시 시도하려면 "다시 시작" 버튼을 클릭하세요.
 
@@ -27,7 +67,8 @@
 
 ## 📊 주요 기능
 
-- 무작위 시간 딜레이 후 색상 전환
+- 무작위 시간 딜레이 후 공포 이미지 표시
+- 배경 음악 자동 재생
 - 반응 시간(ms) 측정
 - 반응 기록 리스트 및 평균 시간 계산
 - 너무 일찍 Escape를 누른 경우 경고
