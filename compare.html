@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>이미지 리소스 비교: 원본 / 새 이미지</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b0b0d; color: #ddd; font: 15px/1.5 -apple-system, "Apple SD Gothic Neo", sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 16px; padding: 12px 24px; background: #0b0b0dee; border-bottom: 1px solid #222; }
+  header h1 { margin: 0; font-size: 17px; font-weight: 600; }
+  header label { margin-left: auto; font-size: 13px; color: #aaa; cursor: pointer; }
+  main { max-width: 1500px; margin: 0 auto; padding: 16px 24px 48px; }
+  section { margin: 28px 0; }
+  h2 { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: #999; }
+  h2 code { color: #eee; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  figure { margin: 0; background: #111; border: 1px solid #222; border-radius: 6px; overflow: hidden; }
+  figure img { display: block; width: 100%; height: 62vh; object-fit: contain; background: #000; }
+  body.fill figure img { height: auto; }
+  h1.part { scroll-margin-top: 64px; margin: 56px 0 0; padding-top: 24px; border-top: 1px solid #333; font-size: 17px; font-weight: 600; }
+  figcaption { padding: 6px 10px; font-size: 12px; color: #888; }
+  figcaption b { color: #ccc; font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>원본(왼쪽) / codex 새 이미지(오른쪽), 아래쪽은 변형본과 신규</h1>
+  <label><input type="checkbox" id="fill"> 가로 폭에 맞춰 크게 보기</label>
+</header>
+<main id="list"></main>
+<script>
+  const items = [
+    ['1.jpg', '점프 스케어 1'], ['2.jpg', '점프 스케어 2'], ['3.jpg', '점프 스케어 3'],
+    ['4.jpg', '점프 스케어 4'], ['5.jpg', '점프 스케어 5'], ['6.jpg', '점프 스케어 6'],
+    ['bg.jpg', '배경'],
+  ];
+  const list = document.getElementById('list');
+  for (const [file, label] of items) {
+    const sec = document.createElement('section');
+    sec.innerHTML = `
+      <h2>${label} · <code>${file}</code></h2>
+      <div class="pair">
+        <figure><img src="resource/img/${file}" alt="원본 ${file}"><figcaption><b>원본</b> resource/img/${file} <span class="dim"></span></figcaption></figure>
+        <figure><img src="resource/img-clean/${file}" alt="새 이미지 ${file}"><figcaption><b>새 이미지</b> resource/img-clean/${file} <span class="dim"></span></figcaption></figure>
+      </div>`;
+    sec.querySelectorAll('img').forEach(img => img.addEventListener('load', () => {
+      img.nextElementSibling.querySelector('.dim').textContent = `${img.naturalWidth}×${img.naturalHeight}`;
+    }));
+    list.appendChild(sec);
+  }
+  const vh = document.createElement('h1');
+  vh.className = 'part';
+  vh.textContent = '변형: 새 이미지(왼쪽) / 변형본(오른쪽)';
+  list.appendChild(vh);
+  for (let i = 1; i <= 6; i++) {
+    const v = i + 6;
+    const sec = document.createElement('section');
+    sec.innerHTML = `
+      <h2>점프 스케어 ${i} 변형 · <code>${v}.jpg</code></h2>
+      <div class="pair">
+        <figure><img src="resource/img-clean/${i}.jpg" alt="새 이미지 ${i}.jpg"><figcaption><b>새 이미지</b> resource/img-clean/${i}.jpg <span class="dim"></span></figcaption></figure>
+        <figure><img src="resource/img-clean/${v}.jpg" alt="변형본 ${v}.jpg"><figcaption><b>변형본</b> resource/img-clean/${v}.jpg <span class="dim"></span></figcaption></figure>
+      </div>`;
+    sec.querySelectorAll('img').forEach(img => img.addEventListener('load', () => {
+      img.nextElementSibling.querySelector('.dim').textContent = `${img.naturalWidth}×${img.naturalHeight}`;
+    }));
+    list.appendChild(sec);
+  }
+  const nh = document.createElement('h1');
+  nh.className = 'part';
+  nh.textContent = '신규: 새로 만든 장면 13~18';
+  list.appendChild(nh);
+  const grid = document.createElement('div');
+  grid.className = 'pair';
+  grid.style.marginTop = '20px';
+  for (let n = 13; n <= 18; n++) {
+    const fig = document.createElement('figure');
+    fig.innerHTML = `<img src="resource/img-clean/${n}.jpg" alt="신규 ${n}.jpg"><figcaption><b>신규</b> resource/img-clean/${n}.jpg <span class="dim"></span></figcaption>`;
+    const img = fig.querySelector('img');
+    img.addEventListener('load', () => { fig.querySelector('.dim').textContent = `${img.naturalWidth}×${img.naturalHeight}`; });
+    grid.appendChild(fig);
+  }
+  list.appendChild(grid);
+  document.getElementById('fill').addEventListener('change', e => document.body.classList.toggle('fill', e.target.checked));
+</script>
+</body>
+</html>

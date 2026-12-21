@@ -4,6 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Enter-Esc 반응 속도 테스트</title>
+    <link rel="icon" href="favicon.ico" sizes="48x48">
+    <link rel="icon" type="image/png" sizes="32x32" href="resource/icon/icon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="resource/icon/icon-16.png">
+    <link rel="apple-touch-icon" href="resource/icon/apple-touch-icon.png">
+    <link rel="manifest" href="site.webmanifest">
+    <meta name="theme-color" content="#0b0b0d">
     <style>
         body {
             font-family: 'Arial', sans-serif;
@@ -20,7 +26,7 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background-image: url('resource/img/bg.jpg');
+            background-image: url('resource/img-clean/bg.jpg');
             background-size: cover;
             background-position: center;
             z-index: -10;
@@ -135,12 +141,6 @@
         <source src="resource/audio/bg.mp3" type="audio/mp3">
     </audio>
     <div class="image-container" id="image-container">
-        <img src="resource/img/1.jpg" class="test-image" id="img-1" alt="Test Image 1">
-        <img src="resource/img/2.jpg" class="test-image" id="img-2" alt="Test Image 2">
-        <img src="resource/img/3.jpg" class="test-image" id="img-3" alt="Test Image 3">
-        <img src="resource/img/4.jpg" class="test-image" id="img-4" alt="Test Image 4">
-        <img src="resource/img/5.jpg" class="test-image" id="img-5" alt="Test Image 5">
-        <img src="resource/img/6.jpg" class="test-image" id="img-6" alt="Test Image 6">
     </div>
     
     <div class="container" id="main-container">
@@ -177,9 +177,18 @@
         });
         
         // 이미지 요소들을 배열로 저장
+        // 장면 이미지: resource/img-clean/1.jpg ~ IMAGE_COUNT.jpg
+        const IMAGE_DIR = 'resource/img-clean';
+        const IMAGE_COUNT = 18;
         const images = [];
-        for (let i = 1; i <= 6; i++) {
-            images.push(document.getElementById(`img-${i}`));
+        for (let i = 1; i <= IMAGE_COUNT; i++) {
+            const img = document.createElement('img');
+            img.src = `${IMAGE_DIR}/${i}.jpg`;
+            img.className = 'test-image';
+            img.id = `img-${i}`;
+            img.alt = `Test Image ${i}`;
+            imageContainer.appendChild(img);
+            images.push(img);
         }
         
         // 상태 변수
@@ -246,9 +255,9 @@
         
         // 이미지 미리 로드
         function preloadImages() {
-            for (let i = 1; i <= 6; i++) {
+            for (let i = 1; i <= IMAGE_COUNT; i++) {
                 const img = new Image();
-                img.src = `resource/img/${i}.jpg`;
+                img.src = `${IMAGE_DIR}/${i}.jpg`;
             }
         }
         
