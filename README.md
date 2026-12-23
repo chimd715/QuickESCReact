@@ -4,7 +4,7 @@
 사용자의 반사 신경을 측정하는 간단한 웹 기반 테스트 도구입니다.  
 **Enter** 키로 시작하고, 화면 색상이 바뀌면 **Escape** 키를 눌러 반응 시간을 측정하세요.
 
-👉 [바로가기 (GitHub Pages)](https://chimd715.github.io/QuickESCReact)
+👉 [바로가기](https://escordie.gomiping.com)
 
 ---
 
