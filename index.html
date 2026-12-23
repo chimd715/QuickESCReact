@@ -34,9 +34,9 @@
 
         /* 기다리는 동안 화면이 서서히 어두워지며 다가온다 */
         .dread .background {
-            filter: brightness(0.07) saturate(0.2);
+            filter: brightness(0.04) saturate(0.2);
             transform: scale(1.25);
-            transition: filter 4s ease-out, transform 8s linear;
+            transition: filter 1.8s ease-out, transform 8s linear;
         }
 
         .vignette {
@@ -50,7 +50,7 @@
         /* 흔들려도 가장자리가 비지 않게 화면보다 크게 깐다 */
         .image-container {
             position: fixed;
-            inset: -7vmax;
+            inset: -10vmax;
             overflow: hidden;
             background: #000;
             visibility: hidden;
