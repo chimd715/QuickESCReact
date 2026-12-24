@@ -21,6 +21,10 @@
     historyList: byId('history-list'),
     average: byId('average-time'),
   };
+  const isTouch = matchMedia('(pointer: coarse)').matches;
+  const AGAIN = isTouch ? '화면을 다시 터치하세요.' : 'Enter 키를 다시 누르세요.';
+  // 판이 끝난 직후의 터치는 연달아 두드린 손이라 다음 판을 시작하지 않는다.
+  const TAP_REST = 500;
   const between = (min, max) => min + Math.random() * (max - min);
 
   // ---------- 진행 ----------
@@ -229,7 +233,7 @@
 
   function finishRound(pressedAt) {
     const reactionTime = Math.max(0, Math.round(pressedAt - startTime));
-    endRound('Enter 키를 누르면 다시 시작합니다.');
+    endRound(isTouch ? '화면을 터치하면 다시 시작합니다.' : 'Enter 키를 누르면 다시 시작합니다.');
     reactionTimes.push(reactionTime);
     ui.result.textContent = `반응 시간: ${reactionTime}ms`;
     ui.resetButton.hidden = false;
@@ -239,10 +243,11 @@
   function failRound() {
     const reason = fooledBy ? `${fooledBy}에 속았습니다!` : '너무 일찍 눌렀습니다!';
     ui.result.textContent = '';
-    endRound(`${reason} Enter 키를 다시 누르세요.`);
+    endRound(`${reason} ${AGAIN}`);
   }
 
-  function pressEscape(pressedAt) {
+  // Esc를 누르거나 화면을 터치한 때
+  function react(pressedAt) {
     switch (state) {
       case 'testing': {
         // 사람이 보고 누를 수 없는 빠르기면 등장 전에 이미 누르던 손이다.
@@ -264,16 +269,37 @@
       event.preventDefault();
       if (state === 'waiting' && !event.repeat) startRound();
     } else if (event.key === 'Escape' && !event.repeat) {
-      pressEscape(event.timeStamp);
+      react(event.timeStamp);
     }
   });
 
-  ui.resetButton.addEventListener('click', () => {
-    if (state === 'waiting') startRound();
+  // 손이 닿는 순간을 재야 하므로 손을 뗄 때 오는 click이 아니라 pointerdown을 쓴다.
+  let endedByTapAt = -Infinity;
+  let isReactingTap = false;
+  document.addEventListener('pointerdown', (event) => {
+    isReactingTap = event.pointerType !== 'mouse' && state !== 'waiting';
+    if (!isReactingTap) return;
+    react(event.timeStamp);
+    endedByTapAt = event.timeStamp;
+  });
+
+  // 아이폰은 click에서만 소리를 허락한다. 마우스로는 버튼을 눌러야 시작한다.
+  document.addEventListener('click', (event) => {
+    if (state !== 'waiting' || isReactingTap || event.timeStamp - endedByTapAt < TAP_REST) return;
+    if (isTouch || event.target === ui.resetButton) startRound();
+  });
+
+  // 길게 누를 때 뜨는 메뉴가 화면을 가리지 않게 한다.
+  document.addEventListener('contextmenu', (event) => {
+    if (isTouch) event.preventDefault();
   });
 
   // 다른 탭에 가 있는 동안 비명이 터지지 않게 한다.
   document.addEventListener('visibilitychange', () => {
-    if (state !== 'waiting' && document.hidden) endRound('화면을 벗어나 멈췄습니다. Enter 키를 다시 누르세요.');
+    if (state !== 'waiting' && document.hidden) endRound(`화면을 벗어나 멈췄습니다. ${AGAIN}`);
+    if (!isTouch) return;
+    // 휴대폰에서는 다른 앱으로 넘어가도 음악이 이어지므로 멈춘다.
+    if (document.hidden) sound.pauseMusic();
+    else sound.resumeMusic();
   });
 })();

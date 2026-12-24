@@ -15,10 +15,31 @@
 
         [hidden] { display: none !important; }
 
+        /* 조작 안내는 기기에 맞는 쪽만 보인다 */
+        .for-touch { display: none; }
+
+        @media (pointer: coarse) {
+            .for-touch { display: inline; }
+            .for-keys { display: none; }
+
+            /* 급하게 두드려도 확대되거나 글자가 선택되거나 화면이 밀리지 않게 한다 */
+            body {
+                touch-action: pan-y;
+                overscroll-behavior: none;
+                -webkit-user-select: none;
+                user-select: none;
+                -webkit-touch-callout: none;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            .dread { touch-action: none; }
+        }
+
         body {
             font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', Arial, sans-serif;
             margin: 0;
             height: 100vh;
+            height: 100dvh;
             overflow: hidden;
             background-color: #000;
             color: #cfcac4;
@@ -67,6 +88,9 @@
         /* 장소에서 튀어나올 때는 뒤에 장소가 그대로 보인다 */
         .image-container.open { background: none; }
 
+        /* stage.js가 씌우는 얼굴 둘레와 가장자리 마스크를 겹친 곳만 남긴다 */
+        .test-image, .lurker { mask-composite: intersect; }
+
         .image-container.shown,
         .test-image.shown { visibility: visible; }
 
@@ -111,12 +135,15 @@
             position: relative;
             box-sizing: border-box;
             text-align: center;
+            word-break: keep-all;
             padding: 2.5rem 2rem;
             max-width: 560px;
             width: 90%;
             max-height: 84vh;
+            max-height: 84dvh;
             overflow: auto;
             margin: 8vh auto 0;
+            margin-top: 8dvh;
             background-color: rgba(8, 7, 8, 0.82);
             border: 1px solid #3a1214;
         }
@@ -192,8 +219,8 @@
 
     <div class="container" id="main-container">
         <h1>반응 속도 테스트</h1>
-        <p class="instruction" id="instruction">시작하려면 <span class="ready">Enter</span> 키를 누르세요.</p>
-        <p class="notice">귀신이 나타나면 바로 <span class="ready">Esc</span>를 누르세요.<br>갑자기 큰 비명과 무서운 장면이 나옵니다. 이어폰을 쓴다면 소리를 먼저 줄이세요.</p>
+        <p class="instruction" id="instruction">시작하려면 <span class="for-keys"><span class="ready">Enter</span> 키를 누르세요.</span><span class="for-touch">화면을 <span class="ready">터치</span>하세요.</span></p>
+        <p class="notice">귀신이 나타나면 바로 <span class="for-keys"><span class="ready">Esc</span>를 누르세요.</span><span class="for-touch">화면 아무 데나 <span class="ready">터치</span>하세요.</span><br>갑자기 큰 비명과 무서운 장면이 나옵니다. 이어폰을 쓴다면 소리를 먼저 줄이세요.</p>
         <div class="result" id="result" role="status"></div>
         <div class="history" id="history" hidden>
             <h3>기록</h3>

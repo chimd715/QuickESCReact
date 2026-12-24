@@ -123,6 +123,28 @@
     return `translate(${shift(x)}%, ${shift(y)}%) rotate(${isTurned ? 180 : 0}deg) scale(${zoom})`;
   }
 
+  // 세로로 긴 화면에서는 같은 배율이면 얼굴이 양옆으로 넘치므로 덜 확대한다. 배율은 가로 화면에서 맞춘 값이다.
+  function fitZoom(zoom) {
+    const narrowness = Math.min(1, innerWidth / innerHeight);
+    return Math.max(1, zoom * Math.max(0.7, narrowness ** 0.6));
+  }
+
+  // 얼굴 둘레만 남기고 어둠에 녹인다. 세로 화면에서는 사진 옆이 잘려 나가 얼굴이 화면 너비보다 넓어지므로 가로로 늘린다.
+  function faceMask([x, y, zoom], size, solid) {
+    const stretch = Math.max(1, (1.4 * innerHeight) / innerWidth);
+    // 사진의 네모난 가장자리도 녹인다. 녹는 폭은 화면 밖으로 나간 여백만큼이라 다 다가오면 보이지 않는다.
+    const margin = STAGE_MARGIN * Math.max(innerWidth, innerHeight);
+    const melt = (direction, length) => {
+      const width = (margin / (length + 2 * margin)) * 100;
+      return `linear-gradient(${direction}, transparent, #000 ${width}%, #000 ${100 - width}%, transparent)`;
+    };
+    return [
+      `radial-gradient(${(size / zoom) * stretch}% ${size / zoom}% at ${x}% ${y}%, #000 ${solid}%, transparent)`,
+      melt('to right', innerWidth),
+      melt('to bottom', innerHeight),
+    ].join(', ');
+  }
+
   function shakeFrames(size, count) {
     return Array.from({ length: count }, (_, i) => {
       const power = size * (1 - i / count);
@@ -136,10 +158,8 @@
   function lunge(image, scene, entrance) {
     const { from = IN_PLACE, near, isTurned, isFloating, easing = SMOOTH, arrive = 0.04 } = entrance;
     const { start = `${from} ${faceTransform(scene, near, isTurned)}` } = entrance;
-    const [x, y, zoom] = scene;
-    // 작게 보일 때 사진 테두리가 드러나지 않게 얼굴 둘레를 어둠에 녹인다.
-    const faceSize = `${62 / zoom}% ${62 / zoom}%`;
-    image.style.maskImage = isFloating ? `radial-gradient(${faceSize} at ${x}% ${y}%, #000 45%, transparent)` : '';
+    // 작게 보일 때 사진 테두리가 드러나지 않게 한다.
+    image.style.maskImage = isFloating ? faceMask(scene, 62, 45) : '';
     const face = (closeness) => `${IN_PLACE} ${faceTransform(scene, closeness, isTurned)}`;
     // 눈에 들어올 틈 없이 달려들고, Esc를 누를 때까지 계속 다가온다.
     motions = [
@@ -165,16 +185,17 @@
 
   function showScene(index) {
     const image = images[index];
-    const scene = SCENES[index];
-    image.style.objectPosition = `${scene[0]}% ${scene[1]}%`;
-    image.style.transformOrigin = `${scene[0]}% ${scene[1]}%`;
-    image.style.filter = `contrast(1.15) brightness(${scene[3]})`;
+    const [x, y, zoom, brightness] = SCENES[index];
+    const scene = [x, y, fitZoom(zoom)];
+    image.style.objectPosition = `${x}% ${y}%`;
+    image.style.transformOrigin = `${x}% ${y}%`;
+    image.style.filter = `contrast(1.15) brightness(${brightness})`;
     image.style.transform = faceTransform(scene, 1);
     image.classList.add('shown');
     stage.classList.add('shown');
     if (calmMotion.matches) return;
     stage.classList.toggle('open', Boolean(currentPlace));
-    lunge(image, scene, currentPlace ? emergeFrom(currentPlace, scene) : drawEntrance());
+    lunge(image, scene, currentPlace ? emergeFrom(currentPlace, SCENES[index]) : drawEntrance());
   }
 
   // ---------- 장소 ----------
@@ -243,7 +264,7 @@
     lurker.src = images[index].src;
     style.objectPosition = `${x}% ${y}%`;
     style.transformOrigin = `${x}% ${y}%`;
-    style.maskImage = `radial-gradient(${52 / zoom}% ${52 / zoom}% at ${x}% ${y}%, #000 30%, transparent)`;
+    style.maskImage = faceMask([x, y, zoom], 52, 30);
     style.filter = `grayscale(0.7) brightness(${brightness * 0.55})`;
     return (size, opacity) => {
       lurker.hidden = false;

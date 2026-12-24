@@ -212,10 +212,28 @@
   let room; // 기다리는 동안의 소리가 모두 지나는 곳. 여기서 크기를 한꺼번에 바꾼다.
   const playing = new Set();
 
-  // 브라우저는 키를 누른 뒤에만 소리를 허락하므로 Enter를 누를 때 부른다.
+  // 아이폰은 <audio>의 volume을 바꿔도 듣지 않으므로 음악도 Web Audio를 거쳐 크기를 바꾼다.
+  // index.html을 file://로 열면 브라우저가 그 길을 막아 소리가 끊기므로 그때만 volume을 쓴다.
+  let musicLevel;
+  let musicVolume = MUSIC_VOLUME;
+  function setMusicVolume(volume) {
+    musicVolume = volume;
+    if (musicLevel) musicLevel.gain.value = volume;
+    else music.volume = volume;
+  }
+
+  function routeMusic() {
+    if (location.protocol === 'file:') return;
+    musicLevel = new GainNode(speaker, { gain: musicVolume });
+    new MediaElementAudioSourceNode(speaker, { mediaElement: music }).connect(musicLevel).connect(speaker.destination);
+    music.volume = 1;
+  }
+
+  // 브라우저는 키를 누르거나 터치한 뒤에만 소리를 허락하므로 판을 시작할 때 부른다.
   function unlockAudio() {
     if (!speaker) {
       speaker = new AudioContext({ latencyHint: 'interactive' });
+      routeMusic();
       room = new GainNode(speaker);
       // 여러 소리가 겹쳐 커져도 찢어지지 않고, 가장 큰 순간도 비명보다 작게 묶는다.
       const limiter = new WaveShaperNode(speaker, { curve: distortionCurve(1.8) });
@@ -265,11 +283,11 @@
   let musicFade;
   function fadeMusic(target, seconds) {
     clearInterval(musicFade);
-    const from = music.volume;
+    const from = musicVolume;
     const startedAt = performance.now();
     musicFade = setInterval(() => {
       const progress = Math.min(1, (performance.now() - startedAt) / (seconds * 1000));
-      music.volume = from + (target - from) * progress;
+      setMusicVolume(from + (target - from) * progress);
       if (progress === 1) clearInterval(musicFade);
     }, 40);
   }
@@ -324,13 +342,15 @@
     nearBreath: (side) => playSound(pick(sounds.breaths), { side, rate: between(0.75, 0.9), volume: 0.85 }),
     scream(name) {
       clearInterval(musicFade);
-      music.volume = 0;
+      setMusicVolume(0);
       silenceSounds();
       playSound(sounds.screams.get(name), { rate: between(0.93, 1.06), output: speaker.destination });
     },
     silence: silenceSounds,
+    pauseMusic: () => music.pause(),
+    resumeMusic: () => music.play().catch(() => {}),
   };
 
-  music.volume = MUSIC_VOLUME;
-  music.play().catch(() => {}); // 막히면 Enter를 누를 때 다시 튼다.
+  setMusicVolume(MUSIC_VOLUME);
+  music.play().catch(() => {}); // 막히면 판을 시작할 때 다시 튼다.
 })();
