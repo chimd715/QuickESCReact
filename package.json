@@ -4,6 +4,6 @@
   "type": "module",
   "scripts": {
     "lint": "$HOME/.config/eslint-kit/node_modules/.bin/eslint .",
-    "format": "$HOME/.config/eslint-kit/node_modules/.bin/prettier --write --single-quote --print-width 120 game.js eslint.config.js"
+    "format": "$HOME/.config/eslint-kit/node_modules/.bin/prettier --write --single-quote --print-width 120 game.js sound.js eslint.config.js"
   }
 }

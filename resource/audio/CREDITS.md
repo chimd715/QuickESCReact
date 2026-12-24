@@ -22,5 +22,9 @@
 | `wait-creak-1.mp3` | [Door Creaking.mp3](https://freesound.org/s/416962/) | Yin_Yang_Jake007 |
 | `wait-creak-2.mp3` | [DOORMetl-EXTEROIR_TüR Knarzen Metall Grusel Verlies Schloss Eisen_TULLPEN_NONE_Iphone 12](https://freesound.org/s/757840/) | tullpen |
 | `wait-breath.mp3` | [breath_01.wav](https://freesound.org/s/368615/) | Nightflame |
+| `fake-door.mp3` | [Door slamming hard](https://freesound.org/s/571797/) | NachtmahrTV |
+| `fake-iron.mp3` | [Metal Door Slam_SoundSmith.wav](https://freesound.org/s/48980/) | Lunardrive |
+| `fake-metal.mp3` | [Metal slam](https://freesound.org/s/591380/) | lind_elvis |
+| `fake-knock.mp3` | [Loud Knock On Door.wav](https://freesound.org/s/347144/) | Mediaman57 |
 
-심장 소리, 충격음, 낮은 울림은 `game.js`가 합성한다.
+심장 소리, 충격음, 낮은 울림은 `sound.js`가 합성한다.

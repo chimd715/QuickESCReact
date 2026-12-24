@@ -6,7 +6,7 @@ const kit = await import(pathToFileURL(`${homedir()}/.config/eslint-kit/base.js`
 export default [
   ...kit.presets,
   {
-    files: ['game.js'],
+    files: ['game.js', 'sound.js'],
     languageOptions: { sourceType: 'script', globals: kit.globals.browser },
     rules: {
       // index.html을 file://로 바로 열 수 있어야 해서 모듈로 만들 수 없다.
@@ -20,6 +20,8 @@ export default [
       'unicorn/prefer-await': 'off',
       // 게임 연출용 난수라 보안과 관계없다.
       'sonarjs/pseudo-random': 'off',
+      // 모듈이 아니라서 sound.js는 전역 객체 하나(gameSound)로 내보낸다.
+      'unicorn/no-global-object-property-assignment': 'off',
       complexity: ['error', 10],
       'max-lines': ['error', { max: 450, skipBlankLines: true, skipComments: true }],
     },
