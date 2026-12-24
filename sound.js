@@ -8,10 +8,12 @@
   const WAIT_SOUNDS = ['wait-whisper-1', 'wait-whisper-2', 'wait-creak-1', 'wait-creak-2', 'wait-breath'];
   // 귀신 없이 소리만 나는 헛기척
   const FAKE_SOUNDS = ['fake-door', 'fake-iron', 'fake-metal', 'fake-knock'];
+  // 등 뒤에서 다가오는 발소리
+  const STEP_SOUNDS = ['step-1', 'step-2', 'step-3'];
   const PEAK_VOLUME = 0.9; // 이보다 키우면 이어폰에서 귀가 다칠 수 있다
-  const MUSIC_VOLUME = 0.4;
-  // 기다리는 동안은 작게 깔아 두어야 비명이 터질 때 확 커진다.
-  const DREAD_MUSIC_VOLUME = 0.07;
+  const MUSIC_VOLUME = 0.8;
+  // 기다리는 동안의 음악. 판마다 정해지는 크기(game.js의 LOUDNESS)와 곱한다.
+  const DREAD_MUSIC_VOLUME = 0.6;
   const SAMPLE_RATE = 44_100;
 
   const music = document.getElementById('background-music');
@@ -133,13 +135,13 @@
 
   async function renderScream(recording) {
     const buffer = await renderSound(3, (context) => {
-      const press = new WaveShaperNode(context, { curve: distortionCurve(1.8), oversample: '2x' });
-      // 반응하기 전인 첫 0.4초에 가장 세게 때리고 그 뒤로는 내려와, 처음 한 방이 더 크게 느껴지게 한다.
+      const press = new WaveShaperNode(context, { curve: distortionCurve(2.6), oversample: '2x' });
+      // 반응하기 전인 첫 0.4초에 가장 세게 때리고 그 뒤로는 조금 내려와, 처음 한 방이 더 크게 느껴지게 한다.
       const punch = new GainNode(context);
       envelope(punch.gain, [
         [0, 1],
         [0.4, 1],
-        [0.8, 0.6],
+        [0.8, 0.8],
       ]);
       press.connect(punch).connect(context.destination);
       const hit = new GainNode(context);
@@ -187,7 +189,7 @@
     return normalize(buffer);
   }
 
-  const sounds = { screams: new Map(), waits: [], fakes: [] };
+  const sounds = { screams: new Map(), waits: [], fakes: [], steps: [], breaths: [] };
   const loadAll = async (names) => {
     const recordings = await Promise.all(names.map((name) => loadRecording(name)));
     return recordings.filter(Boolean);
@@ -195,30 +197,39 @@
 
   async function prepare(screamNames) {
     const loadScream = async (name) => sounds.screams.set(name, await renderScream(await loadRecording(name)));
-    const [heartbeat, waits, fakes] = await Promise.all([
+    const [heartbeat, waits, fakes, steps, breaths] = await Promise.all([
       renderHeartbeat(),
       loadAll(WAIT_SOUNDS),
       loadAll(FAKE_SOUNDS),
+      loadAll(STEP_SOUNDS),
+      loadAll(['near-breath']),
       ...[...new Set(screamNames)].map((name) => loadScream(name)),
     ]);
-    Object.assign(sounds, { heartbeat, waits, fakes });
+    Object.assign(sounds, { heartbeat, waits, fakes, steps, breaths });
   }
 
   let speaker;
+  let room; // 기다리는 동안의 소리가 모두 지나는 곳. 여기서 크기를 한꺼번에 바꾼다.
   const playing = new Set();
 
   // 브라우저는 키를 누른 뒤에만 소리를 허락하므로 Enter를 누를 때 부른다.
   function unlockAudio() {
-    speaker ??= new AudioContext({ latencyHint: 'interactive' });
+    if (!speaker) {
+      speaker = new AudioContext({ latencyHint: 'interactive' });
+      room = new GainNode(speaker);
+      // 여러 소리가 겹쳐 커져도 찢어지지 않고, 가장 큰 순간도 비명보다 작게 묶는다.
+      const limiter = new WaveShaperNode(speaker, { curve: distortionCurve(1.8) });
+      const ceiling = new GainNode(speaker, { gain: 0.7 });
+      room.connect(limiter).connect(ceiling).connect(speaker.destination);
+    }
     if (speaker.state !== 'running') speaker.resume().catch(() => {});
     music.play().catch(() => {});
   }
 
-  function track(source, output, volume = 1) {
+  function track(source, effects, volume = 1, output = room) {
     const level = new GainNode(speaker, { gain: volume });
-    source.connect(output ?? level);
-    output?.connect(level);
-    level.connect(speaker.destination);
+    let last = source;
+    for (const node of [...effects, level, output]) last = last.connect(node);
     const sound = { source, level };
     playing.add(sound);
     source.addEventListener('ended', () => playing.delete(sound));
@@ -226,11 +237,14 @@
   }
 
   // side: -1은 왼쪽 귀, 1은 오른쪽 귀. rate: 높낮이를 조금씩 바꿔 같은 소리도 다르게 들리게 한다.
-  function playSound(buffer, { side = 0, rate = 1, volume = 1 } = {}) {
+  // cutoff: 이 높이(Hz) 위의 소리를 깎아 벽 너머나 먼 곳에서 나는 것처럼 들리게 한다.
+  function playSound(buffer, { side = 0, rate = 1, volume = 1, cutoff, output } = {}) {
     if (!speaker || !buffer) return;
     const source = new AudioBufferSourceNode(speaker, { buffer, playbackRate: rate });
     // 가운데 소리를 좌우 배치에 통과시키면 30% 작아지므로 한쪽 귀 소리만 거친다.
-    track(source, side === 0 ? undefined : new StereoPannerNode(speaker, { pan: side }), volume);
+    const effects = side === 0 ? [] : [new StereoPannerNode(speaker, { pan: side })];
+    if (cutoff) effects.unshift(new BiquadFilterNode(speaker, { type: 'lowpass', frequency: cutoff }));
+    track(source, effects, volume, output);
   }
 
   // 귀보다 몸으로 느껴지는 낮은 울림. 두 음이 살짝 어긋나 웅웅거리며, 기다릴수록 커진다.
@@ -238,8 +252,8 @@
     if (!speaker) return;
     for (const frequency of [55, 58.5, 82.6]) {
       const swell = new GainNode(speaker, { gain: 0.001 });
-      swell.gain.exponentialRampToValueAtTime(0.035, speaker.currentTime + 5);
-      track(new OscillatorNode(speaker, { type: 'triangle', frequency }), swell);
+      swell.gain.exponentialRampToValueAtTime(0.08, speaker.currentTime + 5);
+      track(new OscillatorNode(speaker, { type: 'triangle', frequency }), [swell]);
     }
   }
 
@@ -260,6 +274,12 @@
     }, 40);
   }
 
+  // 음악과 기다리는 소리를 다 같이 키우거나 줄인다.
+  function setLoudness(level, seconds) {
+    fadeMusic(Math.min(1, DREAD_MUSIC_VOLUME * level), seconds);
+    room?.gain.setTargetAtTime(level, speaker.currentTime, seconds / 3);
+  }
+
   function silenceSounds() {
     for (const { source, level } of playing) {
       level.gain.setTargetAtTime(0, speaker.currentTime, 0.012);
@@ -272,24 +292,41 @@
     prepare,
     unlock: unlockAudio,
     calmMusic: () => fadeMusic(MUSIC_VOLUME, 1.5),
-    startDread() {
-      fadeMusic(DREAD_MUSIC_VOLUME, 1.2);
+    startDread(loudness) {
+      setLoudness(loudness, 1);
       playDrone();
     },
+    swell: setLoudness,
     driftAway(seconds) {
       fadeMusic(0, seconds);
       fadeSounds(seconds);
     },
-    beat: () => playSound(sounds.heartbeat, { volume: 0.16 }),
+    beat: () => playSound(sounds.heartbeat, { volume: 0.7 }),
     // 한쪽 귀 멀리서 들린다.
-    murmur: () => playSound(pick(sounds.waits), { side: pick([-0.8, 0.8]), rate: between(0.8, 1), volume: 0.3 }),
+    murmur: () => playSound(pick(sounds.waits), { side: pick([-0.8, 0.8]), rate: between(0.8, 1), volume: 0.75 }),
     // 움찔할 만큼 크지만 비명보다는 작다.
-    fake: () => playSound(pick(sounds.fakes), { side: pick([-0.6, 0.6]), rate: between(0.85, 1.05), volume: 0.75 }),
+    fake: () =>
+      playSound(pick(sounds.fakes), {
+        side: pick([-0.6, 0.6]),
+        rate: between(0.85, 1.05),
+        volume: 0.85,
+        output: speaker.destination,
+      }),
+    // closeness: 0은 복도 끝, 1은 바로 등 뒤. 가까울수록 크고 또렷하다.
+    step: (closeness, side) =>
+      playSound(pick(sounds.steps), {
+        side: side * (0.8 - 0.4 * closeness),
+        rate: between(0.78, 0.9),
+        volume: 0.25 + 0.6 * closeness,
+        cutoff: 450 * 14 ** closeness,
+      }),
+    // 귀 바로 옆에서 내쉬는 숨
+    nearBreath: (side) => playSound(pick(sounds.breaths), { side, rate: between(0.75, 0.9), volume: 0.85 }),
     scream(name) {
       clearInterval(musicFade);
       music.volume = 0;
       silenceSounds();
-      playSound(sounds.screams.get(name), { rate: between(0.93, 1.06) });
+      playSound(sounds.screams.get(name), { rate: between(0.93, 1.06), output: speaker.destination });
     },
     silence: silenceSounds,
   };

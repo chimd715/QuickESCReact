@@ -26,5 +26,8 @@
 | `fake-iron.mp3` | [Metal Door Slam_SoundSmith.wav](https://freesound.org/s/48980/) | Lunardrive |
 | `fake-metal.mp3` | [Metal slam](https://freesound.org/s/591380/) | lind_elvis |
 | `fake-knock.mp3` | [Loud Knock On Door.wav](https://freesound.org/s/347144/) | Mediaman57 |
+| `step-1.mp3`, `step-2.mp3` | [01-27 Footsteps, Wood, Barefoot, Slow Pace.wav](https://freesound.org/s/369641/) | SpliceSound |
+| `step-3.mp3` | [Footsteps_wooden floor_creaking.aif](https://freesound.org/s/119522/) | vrodge |
+| `near-breath.mp3` | [Ghostbreath1.wav](https://freesound.org/s/121584/) | slugzilla |
 
 심장 소리, 충격음, 낮은 울림은 `sound.js`가 합성한다.
