@@ -16,6 +16,9 @@
   const DREAD_MUSIC_VOLUME = 0.6;
   const SAMPLE_RATE = 44_100;
 
+  // 휴대폰 스피커는 200Hz 아래를 거의 못 내므로 낮은 소리에 높은 음을 겹쳐 들리게 한다.
+  const isSmallSpeaker = matchMedia('(pointer: coarse)').matches;
+
   const music = document.getElementById('background-music');
   const between = (min, max) => min + Math.random() * (max - min);
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -167,6 +170,18 @@
     return normalize(buffer);
   }
 
+  // 심장 소리에 겹치는, 가슴을 두드리는 듯한 음
+  function addKnock(context, output, at) {
+    const knock = new OscillatorNode(context, { type: 'triangle' });
+    envelope(knock.frequency, [
+      [at, 420],
+      [at + 0.1, 210],
+    ]);
+    knock.connect(new GainNode(context, { gain: 0.8 })).connect(output);
+    knock.start(at);
+    knock.stop(at + 0.22);
+  }
+
   async function renderHeartbeat() {
     const buffer = await renderSound(0.6, (context) => {
       for (const at of [0, 0.2]) {
@@ -182,6 +197,7 @@
           [at + 0.2, 0.001],
         ]);
         thump.connect(level).connect(context.destination);
+        if (isSmallSpeaker) addKnock(context, level, at);
         thump.start(at);
         thump.stop(at + 0.22);
       }
@@ -268,7 +284,8 @@
   // 귀보다 몸으로 느껴지는 낮은 울림. 두 음이 살짝 어긋나 웅웅거리며, 기다릴수록 커진다.
   function playDrone() {
     if (!speaker) return;
-    for (const frequency of [55, 58.5, 82.6]) {
+    const pitches = isSmallSpeaker ? [220, 233, 330] : [55, 58.5, 82.6];
+    for (const frequency of pitches) {
       const swell = new GainNode(speaker, { gain: 0.001 });
       swell.gain.exponentialRampToValueAtTime(0.08, speaker.currentTime + 5);
       track(new OscillatorNode(speaker, { type: 'triangle', frequency }), [swell]);

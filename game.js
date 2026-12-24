@@ -162,7 +162,9 @@
   function scare(scene) {
     state = 'testing';
     stage.showScene(scene);
-    sound.scream(stage.sounds[scene]);
+    sound.scream(scene.sound);
+    // 진동을 지원하는 휴대폰(안드로이드)에서는 손까지 놀라게 한다.
+    if (isTouch) navigator.vibrate?.([500, 40, 700]);
     screamedAt = performance.now();
     startTime = screamedAt;
     // 실제로 화면에 그려진 때로 기준을 맞춘다.
@@ -184,13 +186,12 @@
     ui.card.hidden = true;
     document.body.classList.add('dread');
 
-    const scene = stage.drawScene();
     // 까만 화면으로 기다리는 판은 셋 중 하나쯤이고 잇달아 나오지 않는다.
     isInPlace = !isInPlace || Math.random() < 0.5;
     // 이미지와 소리가 준비되지 않은 채로 등장하면 놀라는 순간이 어긋난다.
-    const [place] = await Promise.all([
+    const [place, scene] = await Promise.all([
       isInPlace ? stage.enterPlace() : undefined,
-      stage.ready(scene).catch(() => {}),
+      stage.drawScene(),
       soundReady,
     ]);
     if (round !== roundId || state !== 'ready') return;
@@ -211,6 +212,7 @@
     clearTimers();
     sound.silence();
     stage.clear();
+    if (isTouch) navigator.vibrate?.(0);
     document.body.classList.remove('dread');
     sound.calmMusic();
     ui.instruction.textContent = message;
@@ -286,6 +288,10 @@
   // 아이폰은 click에서만 소리를 허락한다. 마우스로는 버튼을 눌러야 시작한다.
   document.addEventListener('click', (event) => {
     if (state !== 'waiting' || isReactingTap || event.timeStamp - endedByTapAt < TAP_REST) return;
+    // 주소창까지 덮어 귀신이 화면을 다 채우게 한다. 지원하지 않는 아이폰에서는 그냥 넘어간다.
+    if (isTouch && !document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {});
+    }
     if (isTouch || event.target === ui.resetButton) startRound();
   });
 

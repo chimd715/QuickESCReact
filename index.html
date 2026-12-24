@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Enter-Esc 반응 속도 테스트</title>
     <link rel="icon" href="favicon.ico" sizes="48x48">
     <link rel="icon" type="image/png" sizes="32x32" href="resource/icon/icon-32.png">
@@ -64,6 +64,14 @@
             position: fixed;
             inset: 0;
             background: radial-gradient(ellipse at center, transparent 25%, rgba(0, 0, 0, 0.92) 100%);
+        }
+
+        /* 휴대폰 세로 화면. 비율은 stage.js의 currentSet과 같다 */
+        @media (max-aspect-ratio: 5/6) {
+            .background { background-image: url('resource/img-clean/tall/bg.jpg'); }
+
+            /* 좁은 화면에서는 장소의 벽까지 가려지지 않게 가장자리만 살짝 어둡게 한다 */
+            .vignette { background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.6) 100%); }
         }
 
         .dread { cursor: none; }
